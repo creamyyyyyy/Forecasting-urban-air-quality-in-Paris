@@ -1,0 +1,80 @@
+{
+  "status": "passed",
+  "source": {
+    "verified_file_hashes": 314,
+    "source_schemas": 309,
+    "source_catalog_entries": 41,
+    "historical_gaps": [
+      "天然缺失位置的观测真值",
+      "逐优化步梯度与权重轨迹",
+      "树残差模型逐轮外部验证损失",
+      "各次 MICE 内部后验抽样路径",
+      "E5 十模型跨污染物共同时间戳专表",
+      "E5 LSTM-LightGBM SHAP",
+      "E5 单独的残差分布偏移和方向/过度修正汇总"
+    ]
+  },
+  "explore": {
+    "grid_hours": 8760,
+    "exact_mask_cells": 87600,
+    "observed_concentrations": 41247,
+    "acf_lags_verified": 840,
+    "artificially_masked_pollutant_cells": 1128,
+    "improvement_cells_verified": 30,
+    "decomposition_groups": 50
+  },
+  "forecast": {
+    "formal_groups_checked": 200,
+    "test_groups_checked": 100,
+    "prediction_shards": 20,
+    "max_absolute_difference": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "r2": 0.0,
+      "skill": 0.0
+    },
+    "tolerance": 1e-09,
+    "observed_mask_and_hourly_grid": "passed",
+    "ensemble_equals_five_member_prediction_mean": "passed",
+    "box_whiskers": "passed"
+  },
+  "mechanism": {
+    "E3_rows": 3,
+    "residual_benefit_pairs": 20,
+    "residual_test_rows": 34548,
+    "contribution_versions": 2,
+    "fixed_peak_cases": 16,
+    "rapid_scenario_pairs": 40,
+    "relative_bootstrap_intervals": 40,
+    "ensemble_definition": "member-level clipping precedes averaging in the final ensemble forecast",
+    "findings": [
+      {
+        "title": "MICE 的收益随配置变化",
+        "value": "35/50",
+        "detail": "五种污染物与十模型逐配置配对，MICE 集成测试 RMSE 低于 Mean 的组合数。",
+        "page": "imputation"
+      },
+      {
+        "title": "残差修正依赖基础模型",
+        "value": "7/10",
+        "detail": "E5 中 LSTM 经残差修正后测试 RMSE 降低的目标与方案组合数。",
+        "page": "residual"
+      },
+      {
+        "title": "传统模型仍具有竞争力",
+        "value": "9/10",
+        "detail": "RF、LightGBM 或 Persistence 取得该目标和方案最低测试 RMSE 的次数。",
+        "page": "performance"
+      },
+      {
+        "title": "快速上升需要单独评价",
+        "value": "1/10",
+        "detail": "快速上升子集中 LSTM-LightGBM 优于 LSTM 的组合数；场景阈值来自训练期。",
+        "page": "insights"
+      }
+    ]
+  },
+  "charts": 20,
+  "frontend_files": 76,
+  "frontend_bytes": 8045183
+}

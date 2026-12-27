@@ -1,0 +1,26 @@
+[
+  {
+    "title": "MICE 的收益随配置变化",
+    "value": "35/50",
+    "detail": "五种污染物与十模型逐配置配对，MICE 集成测试 RMSE 低于 Mean 的组合数。",
+    "page": "imputation"
+  },
+  {
+    "title": "残差修正依赖基础模型",
+    "value": "7/10",
+    "detail": "E5 中 LSTM 经残差修正后测试 RMSE 降低的目标与方案组合数。",
+    "page": "residual"
+  },
+  {
+    "title": "传统模型仍具有竞争力",
+    "value": "9/10",
+    "detail": "RF、LightGBM 或 Persistence 取得该目标和方案最低测试 RMSE 的次数。",
+    "page": "performance"
+  },
+  {
+    "title": "快速上升需要单独评价",
+    "value": "1/10",
+    "detail": "快速上升子集中 LSTM-LightGBM 优于 LSTM 的组合数；场景阈值来自训练期。",
+    "page": "insights"
+  }
+]

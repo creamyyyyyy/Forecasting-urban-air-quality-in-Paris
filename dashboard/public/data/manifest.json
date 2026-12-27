@@ -1,0 +1,641 @@
+{
+  "charts": [
+    {
+      "id": "C01",
+      "page": "研究总览",
+      "title": "五污染物年度浓度缩略图",
+      "source": "01_data_exploration/hourly_cleaned.csv；01_data_exploration/observed_mask.csv；04_model_performance/all_pollutants_summary_v2.csv",
+      "fields": "小时主键 timestamp；PM2_5→PM2.5，PM10/NO/NO2/CO 同名；stats 来自 test 主配置去重",
+      "filters": "2023 全年；原始观测掩码适用",
+      "aggregation": "完整时间网格按源小时排列，缺失保留 null",
+      "unit": "PM2.5、PM10、NO、NO2 使用 µg/m³；CO 的来源单位待确认",
+      "scope": "每目标 8,760 个小时",
+      "output": "overview/annual.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C02",
+      "page": "研究总览",
+      "title": "综合 Skill 矩阵",
+      "source": "04_model_performance/skill_scores_v2.csv；04_model_performance/all_pollutants_summary_v2.csv",
+      "fields": "target_pollutant→行，model_name→列，rmse_skill→Skill，rmse→提示",
+      "filters": "ensemble，test",
+      "aggregation": "每格一条正式记录，色域与 C10 同为全库最大绝对 Skill 的对称区间",
+      "unit": "Skill 无量纲；RMSE 为目标单位",
+      "scope": "五污染物、十模型；以污染物原始有效观测为评价范围。CO 沿用待确认的原数据源单位。",
+      "output": "overview/skill.json",
+      "status": "完整"
+    },
+    {
+      "id": "C03",
+      "page": "数据与插补",
+      "title": "全年缺失矩阵",
+      "source": "01_data_exploration/observed_mask.csv",
+      "fields": "timestamp 与十个布尔变量列；missing[变量]=闭区间小时索引对",
+      "filters": "全年原始掩码",
+      "aggregation": "游程编码无损表示缺失位置；其余小时为有效观测",
+      "unit": "布尔状态",
+      "scope": "2023 年 8,760 小时 × 10 个变量",
+      "output": "imputation/mask.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C04",
+      "page": "数据与插补",
+      "title": "污染物自相关",
+      "source": "01_data_exploration/stage9/data_analysis/acf_by_lag.csv",
+      "fields": "target_pollutant/lag/acf/n→同目标 [lag,acf,n]；lag 与目标构成筛选后唯一键",
+      "filters": "split=train；imputation_id=observed",
+      "aggregation": "读取冻结结果，n 为两端均有原始观测的配对数",
+      "unit": "lag 为小时，ACF 无量纲",
+      "scope": "五目标训练段，lag 1–168",
+      "output": "imputation/{PM25,PM10,NO,NO2,CO}.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C05",
+      "page": "数据与插补",
+      "title": "人工缺失恢复",
+      "source": "02_imputation/e1_imputation_details.parquet",
+      "fields": "scenario/variable/timestamp/imputation_id 唯一；y_true、y_imputed 展宽为 [timestamp,y_true,mean,ensemble]",
+      "filters": "validation；mean、ensemble；五个污染物，三种场景",
+      "aggregation": "逐点展示全部被遮蔽小时，不连接非相邻记录",
+      "unit": "PM2.5、PM10、NO、NO2 使用 µg/m³；CO 的来源单位待确认",
+      "scope": "E1 验证段被人工遮蔽且真实值已知的位置",
+      "output": "imputation/{PM25,PM10,NO,NO2,CO}.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C06",
+      "page": "数据与插补",
+      "title": "E1 插补改善率",
+      "source": "02_imputation/e1_imputation_metrics.csv；02_imputation/stage9/imputation_analysis/imputation_relative_improvement.csv",
+      "fields": "variable/scenario/imputation_id、n、unit、mae、rmse；改善率与 *_reduction_pct 核对",
+      "filters": "validation；mean 与 ensemble；全十个 E1 变量",
+      "aggregation": "100 × (1 − ensemble指标/mean指标)",
+      "unit": "改善率 %；悬浮值按 variable 的来源单位",
+      "scope": "10 变量 × 3 场景 × 2 指标",
+      "output": "imputation/improvement.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C07",
+      "page": "数据与插补",
+      "title": "MICE 预测收益拆分",
+      "source": "02_imputation/e5/ensemble_analysis/ensemble_benefit_decomposition.csv；04_model_performance/all_pollutants_summary_v2.csv；04_model_performance/all_pollutants_single_v2.csv",
+      "fields": "target_pollutant/model_name 筛选后唯一；M0/M1/M2、G_member/G_ensemble/G_total",
+      "filters": "test；metric=rmse",
+      "aggregation": "读取冻结分解并验证五成员指标均值 M1、逐时集成指标 M2 及加法恒等式",
+      "unit": "PM2.5、PM10、NO、NO2 使用 µg/m³；CO 的来源单位待确认",
+      "scope": "5 个污染物 × 10 模型",
+      "output": "imputation/{PM25,PM10,NO,NO2,CO}.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C08",
+      "page": "预测性能",
+      "title": "真实观测与多模型预测",
+      "source": "04_model_performance/predictions/{PM25,PM10,NO,NO2,CO}.parquet；01_data_exploration/hourly_cleaned.csv；01_data_exploration/observed_mask.csv；06_peak_analysis/stage9/peak_analysis/peak_case_catalog.csv",
+      "fields": "timestamp→时间，y_true→observed，model_name/y_pred→逐模型曲线，start/end→初始窗",
+      "filters": "mean 或 ensemble，test 或 validation",
+      "aggregation": "按划分完整小时网格左对齐，掩码缺失处保留 null。PM2.5/NO 测试使用冻结 peak_1 案例，其余用该划分前 72 小时",
+      "unit": "目标浓度单位",
+      "scope": "五污染物、十模型；以污染物原始有效观测为评价范围。CO 沿用待确认的原数据源单位。",
+      "output": "performance/predictions/{污染物}_{mean|ensemble}_{test|validation}.json",
+      "status": "完整"
+    },
+    {
+      "id": "C09",
+      "page": "预测性能",
+      "title": "十模型动态排行榜",
+      "source": "04_model_performance/all_pollutants_summary_v2.csv；04_model_performance/skill_scores_v2.csv",
+      "fields": "model_name→类别，mae/rmse/r2/rmse_skill→排序值，n→样本数",
+      "filters": "单污染物、单方案、单划分",
+      "aggregation": "全划分正式指标，误差升序，R²/Skill 降序",
+      "unit": "MAE/RMSE 为目标单位，R²/Skill 无量纲",
+      "scope": "五污染物、十模型；以污染物原始有效观测为评价范围。CO 沿用待确认的原数据源单位。",
+      "output": "performance/metrics.json",
+      "status": "完整"
+    },
+    {
+      "id": "C10",
+      "page": "预测性能",
+      "title": "跨污染物 Skill",
+      "source": "04_model_performance/skill_scores_v2.csv；04_model_performance/all_pollutants_summary_v2.csv",
+      "fields": "target_pollutant/model_name→矩阵坐标，rmse_skill→色值，rmse→提示",
+      "filters": "单方案、单划分",
+      "aggregation": "与 C02 同色域。按相同配置的 Persistence 归一化",
+      "unit": "Skill 无量纲",
+      "scope": "五污染物、十模型；以污染物原始有效观测为评价范围。CO 沿用待确认的原数据源单位。",
+      "output": "performance/metrics.json",
+      "status": "完整"
+    },
+    {
+      "id": "C11",
+      "page": "预测性能",
+      "title": "观测与预测散点",
+      "source": "04_model_performance/predictions/{PM25,PM10,NO,NO2,CO}.parquet；01_data_exploration/hourly_cleaned.csv",
+      "fields": "timestamp→配对键，y_true/y_pred→横/纵坐标",
+      "filters": "单模型、单污染物、单方案、单划分",
+      "aggregation": "仅逐时有效观测，等范围横纵轴",
+      "unit": "目标浓度单位",
+      "scope": "五污染物、十模型；以污染物原始有效观测为评价范围。CO 沿用待确认的原数据源单位。",
+      "output": "performance/predictions/{污染物}_{mean|ensemble}_{test|validation}.json",
+      "status": "完整"
+    },
+    {
+      "id": "C12",
+      "page": "预测性能",
+      "title": "误差分布箱线图",
+      "source": "04_model_performance/predictions/{PM25,PM10,NO,NO2,CO}.parquet",
+      "fields": "timestamp/y_true/y_pred/model_name→按模型统计 y_true−y_pred",
+      "filters": "单污染物、单方案、全划分有效时刻",
+      "aggregation": "线性插值计算 Q1、中位数和 Q3；须线为落在 Q1−1.5 IQR、Q3+1.5 IQR 内的最小和最大实测误差",
+      "unit": "目标浓度单位",
+      "scope": "五污染物、十模型；以污染物原始有效观测为评价范围。CO 沿用待确认的原数据源单位。",
+      "output": "performance/predictions/{污染物}_{mean|ensemble}_{test|validation}.json",
+      "status": "完整"
+    },
+    {
+      "id": "C13",
+      "page": "异构残差学习",
+      "title": "PM2.5 残差消融",
+      "source": "04_model_performance/e3_ablation.csv",
+      "fields": "model_variant → A1/A2/A3；mae,rmse,r2,n",
+      "filters": "imputation_id=ensemble, split=test",
+      "aggregation": "直接读冻结指标",
+      "unit": "MAE/RMSE µg/m³，R² 无量纲",
+      "scope": "PM2.5 三个正式消融组",
+      "output": "residual/summary.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C14",
+      "page": "异构残差学习",
+      "title": "两种残差框架收益",
+      "source": "04_model_performance/e5_residual_benefit.csv；04_model_performance/all_pollutants_summary_v2.csv",
+      "fields": "target_pollutant,imputation_id,base_model,hybrid_model,base_rmse,hybrid_rmse,improvement_pct",
+      "filters": "split=test；mean/ensemble",
+      "aggregation": "100×(1−混合RMSE/基础RMSE)，与发布改善率核对",
+      "unit": "%",
+      "scope": "5 目标 × 2 版本 × 2 基础模型",
+      "output": "residual/summary.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C15",
+      "page": "异构残差学习",
+      "title": "真实与预测残差",
+      "source": "04_model_performance/predictions/{PM25,PM10,NO,NO2,CO}.parquet；05_residual_analysis/e5/residual_analysis/residual_prediction_metrics.csv；05_residual_analysis/pm25_stage9/residual_analysis/residual_case_catalog.csv",
+      "fields": "timestamp,y_true,y_pred_base_raw,residual_true,residual_pred,y_pred,model_name,r2,pearson",
+      "filters": "测试、已观测、两混合模型、mean/ensemble",
+      "aggregation": "逐点真实残差=y_true−raw基础预测；MICE 比较五成员平均修正与对应真实残差；正式最终预测为成员截断后平均。演示为固定首日有效值，缺口填 null",
+      "unit": "随目标取原浓度单位；CO 原数据源单位待确认",
+      "scope": "全体目标有效测试小时；演示为 2023-10-20",
+      "output": "residual/{污染物}_{mean|ensemble}.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C16",
+      "page": "异构残差学习",
+      "title": "NO2 修正误差贡献",
+      "source": "05_residual_analysis/e5/residual_analysis/residual_error_contribution.csv；06_peak_analysis/stage9/peak_analysis/concentration_thresholds.csv",
+      "fields": "dimension,group,n,delta_se_sum；P50,P80,P95",
+      "filters": "NO2、LSTM-LightGBM、test、mean/ensemble、overall/concentration_group",
+      "aggregation": "组内 Σ[(y−基础评分预测)²−(y−混合预测)²]；对照整体与逐时平方误差差额",
+      "unit": "(µg/m³)²",
+      "scope": "NO2 全部有效测试小时，以训练期 P50/P80/P95 划四组",
+      "output": "residual/summary.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C17",
+      "page": "异构残差学习",
+      "title": "基础与混合模型 RMSE",
+      "source": "04_model_performance/e5_residual_benefit.csv；04_model_performance/all_pollutants_summary_v2.csv",
+      "fields": "base_model,hybrid_model,base_rmse,hybrid_rmse",
+      "filters": "test；选择目标与 mean/ensemble",
+      "aggregation": "直接读取已核对的基础/混合指标并连接",
+      "unit": "随目标取原浓度单位；CO 原数据源单位待确认",
+      "scope": "两基础模型与对应混合模型",
+      "output": "residual/summary.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C18",
+      "page": "深度发现与结论",
+      "title": "固定峰值事件",
+      "source": "06_peak_analysis/stage9/peak_analysis/peak_case_catalog.csv；06_peak_analysis/stage9/peak_analysis/peak_case_series.parquet；06_peak_analysis/e5/peak_analysis/peak_case_series.parquet；06_peak_analysis/stage9/peak_analysis/concentration_thresholds.csv",
+      "fields": "case_id,start,end,focus_start,focus_end,timestamp,y_true,y_pred,model_name,P95",
+      "filters": "PM2.5/NO、原固定案例、测试、mean/ensemble",
+      "aggregation": "依原案例时间戳对齐四模型；补全小时网格，缺失留 null；按目标显示训练 P95",
+      "unit": "µg/m³",
+      "scope": "16 个已登记案例及各自冻结窗口",
+      "output": "insights/summary.json；insights/{case_id}_{mean|ensemble}.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C19",
+      "page": "深度发现与结论",
+      "title": "快速变化情景收益",
+      "source": "06_peak_analysis/e5/peak_analysis/rapid_change_metrics.csv；06_peak_analysis/stage9/peak_analysis/rapid_change_thresholds.csv",
+      "fields": "change_group,model_name,imputation_id,target_pollutant,rmse,n,abs_delta_P90",
+      "filters": "test、rapid_up/rapid_down、两基础模型及对应混合模型",
+      "aggregation": "同组样本计算 100×(1−混合RMSE/基础RMSE)",
+      "unit": "改善率 %；阈值与 RMSE 为目标源单位",
+      "scope": "相邻有效小时变化绝对值达到冻结训练 P90，按符号分组",
+      "output": "insights/summary.json",
+      "status": "已核验"
+    },
+    {
+      "id": "C20",
+      "page": "深度发现与结论",
+      "title": "配对 Bootstrap 统计证据",
+      "source": "07_statistical_analysis/{stage9,e5}/statistical_tests/{bootstrap_results,bootstrap_comparison_registry}.csv",
+      "fields": "comparison_id,candidate,reference,candidate_version,observed,ci_low,ci_high,valid_hours,valid_replicates",
+      "filters": "relative_rmse_pct、24 h、5000 次、同版本、四组指定比较",
+      "aggregation": "直接取相对 RMSE 差的原点估计及原百分位区间，候选减参照",
+      "unit": "%",
+      "scope": "1752 连续测试小时内保留目标掩码；逐项 95% 区间",
+      "output": "insights/summary.json",
+      "status": "已核验"
+    }
+  ],
+  "files": [
+    {
+      "path": "imputation/CO.json",
+      "bytes": 23832,
+      "sha256": "4fec124f6a6fbb5ad4a5b317a99a1697e41ac50a1d6ccc7750ba02753970e1d0"
+    },
+    {
+      "path": "imputation/improvement.json",
+      "bytes": 7785,
+      "sha256": "2d016f4e0123979af67eab61f4aef562dc29519c754cd0c1680e49f3af2e79ef"
+    },
+    {
+      "path": "imputation/mask.json",
+      "bytes": 12087,
+      "sha256": "5016fc1261b7bcc5cf45ddeb239fcd381db6353e781d66d0b4ebdd03a21d092e"
+    },
+    {
+      "path": "imputation/NO.json",
+      "bytes": 22454,
+      "sha256": "4f36f32af17f6480448c31669a2cb733295a296f6d87a2c272707e40f5169c2e"
+    },
+    {
+      "path": "imputation/NO2.json",
+      "bytes": 22709,
+      "sha256": "76e76349dc88d58b5462db06eb76104583f594dd5d20e81a7ad1b231ce1ad601"
+    },
+    {
+      "path": "imputation/PM10.json",
+      "bytes": 18158,
+      "sha256": "e8d108abecfccf9ada6801b97ea9126fba71827225585a2396f5261ea63d1a99"
+    },
+    {
+      "path": "imputation/PM25.json",
+      "bytes": 22833,
+      "sha256": "35a258a1e1bc9547c03965505173d6fd3c1c720891338ff0f4aefad3aee27fac"
+    },
+    {
+      "path": "insights/NO_first_remaining_event_ensemble.json",
+      "bytes": 3834,
+      "sha256": "fed2b393684117c01240c247782db2edbb0bb767f42ea3980a3d9f2ebe3e7537"
+    },
+    {
+      "path": "insights/NO_first_remaining_event_mean.json",
+      "bytes": 3837,
+      "sha256": "42b1e88637187f686d8b802aea30316738bccc1f716eab1b6d0bbbd3ab6b778c"
+    },
+    {
+      "path": "insights/NO_max_deterioration_ensemble_ensemble.json",
+      "bytes": 4326,
+      "sha256": "14b681ff4a177ae2684688006ddf4831c5a0849bf48d6a1491850dda9723bd42"
+    },
+    {
+      "path": "insights/NO_max_deterioration_ensemble_mean.json",
+      "bytes": 4343,
+      "sha256": "3a06cc765197ea38ff1d10f74ea8cda9d0a309deea7d8c0bff8ddf19443e2070"
+    },
+    {
+      "path": "insights/NO_max_deterioration_mean_ensemble.json",
+      "bytes": 4332,
+      "sha256": "d6208ceb2e5bcb9fa4226930124a3cbe3b0cbf5fe1c563444d6a97f0e192c847"
+    },
+    {
+      "path": "insights/NO_max_deterioration_mean_mean.json",
+      "bytes": 4334,
+      "sha256": "cb2e3b750f14a8b97896631f665d6e0a3b32f9d591a816190e798cabfa3e028e"
+    },
+    {
+      "path": "insights/NO_max_improvement_ensemble_ensemble.json",
+      "bytes": 4338,
+      "sha256": "bb25c0a9b81af6b591fdf91d46af7e6d9ccf9970df2a2dbde8172a34034b8951"
+    },
+    {
+      "path": "insights/NO_max_improvement_ensemble_mean.json",
+      "bytes": 4357,
+      "sha256": "7bb1a32ae2b52a0bb9df197dc72665561773d57839a177c81cdac5427ea9114a"
+    },
+    {
+      "path": "insights/NO_max_improvement_mean_ensemble.json",
+      "bytes": 4339,
+      "sha256": "3944b719b953f5f5b0a27722a91a7ed8b8f64407df462e0d860d45b9ce465470"
+    },
+    {
+      "path": "insights/NO_max_improvement_mean_mean.json",
+      "bytes": 4352,
+      "sha256": "2adf01c1fb2dc2a49a455a2c5d68d9c7cf1af5b46d6b4a33c2035d43003b5caa"
+    },
+    {
+      "path": "insights/NO_peak_1_ensemble.json",
+      "bytes": 4764,
+      "sha256": "404dee08e9250012fd3d6d93710cd2fd8882c97255721e8e1f21faa56d3dc7be"
+    },
+    {
+      "path": "insights/NO_peak_1_mean.json",
+      "bytes": 4794,
+      "sha256": "4f7b6b8df742630d2c3c5139302b06337ed536e3ef9691b540136ac65aa444dc"
+    },
+    {
+      "path": "insights/NO_peak_2_ensemble.json",
+      "bytes": 4951,
+      "sha256": "db10300101d192c93ba8318ca939e8eeecd34e1365db2b20a01d7d1de38b874e"
+    },
+    {
+      "path": "insights/NO_peak_2_mean.json",
+      "bytes": 4968,
+      "sha256": "3f290dd40af27fdd0e8fbb1a3d0196fb925a545f705760016505e76b9b9556ff"
+    },
+    {
+      "path": "insights/NO_peak_3_ensemble.json",
+      "bytes": 6394,
+      "sha256": "917cbf124e168321ccf0df21a0213d17406aff0da40935fb9e3c98fcf9e4e382"
+    },
+    {
+      "path": "insights/NO_peak_3_mean.json",
+      "bytes": 6418,
+      "sha256": "f01608aebf69d2dc0e7b5ac82f7317d1c5f6398aca3bbb1bb9e8980ef45a9049"
+    },
+    {
+      "path": "insights/PM2.5_first_remaining_event_ensemble.json",
+      "bytes": 4311,
+      "sha256": "40e9bf238501317d434026671756a4cfb5b8cb8d8c0b4e705cb784bf8d03b574"
+    },
+    {
+      "path": "insights/PM2.5_first_remaining_event_mean.json",
+      "bytes": 4321,
+      "sha256": "a4a9889d2eff9c4ad0783664036b10de38c35aa5081e502d91c52635686aa7f7"
+    },
+    {
+      "path": "insights/PM2.5_max_deterioration_ensemble_ensemble.json",
+      "bytes": 4404,
+      "sha256": "81f50c3a506e41b0c07e671ef1a3f058456136eba277dfdf003952805994c1eb"
+    },
+    {
+      "path": "insights/PM2.5_max_deterioration_ensemble_mean.json",
+      "bytes": 4383,
+      "sha256": "749e8d6d49c0b0c878a1008a2e7c8fb90ccce10dd1186b8ae75116c00c2c1cde"
+    },
+    {
+      "path": "insights/PM2.5_max_deterioration_mean_ensemble.json",
+      "bytes": 4430,
+      "sha256": "2ca169f40a4538d6c932a73873bc68c57dd72a1b1e4f11c1270d864a7a86207b"
+    },
+    {
+      "path": "insights/PM2.5_max_deterioration_mean_mean.json",
+      "bytes": 4429,
+      "sha256": "57051970104c70be69f7f7625dedca1aed9a832a1ac7bc0a5ba6b209ecdd6f85"
+    },
+    {
+      "path": "insights/PM2.5_max_improvement_ensemble_ensemble.json",
+      "bytes": 4411,
+      "sha256": "4383433deee184fd8e96632693e9c77131c568e841dfa62e0fa37b84fb9ae248"
+    },
+    {
+      "path": "insights/PM2.5_max_improvement_ensemble_mean.json",
+      "bytes": 4389,
+      "sha256": "462a1f189284f54497d28be2ff9c1f08430b7a0049ef48e5316545b2cace57e0"
+    },
+    {
+      "path": "insights/PM2.5_max_improvement_mean_ensemble.json",
+      "bytes": 4136,
+      "sha256": "2943b37051bf23b49cf0e274dc9c6d14adb9f862afaf0c063342b559b05b5d5b"
+    },
+    {
+      "path": "insights/PM2.5_max_improvement_mean_mean.json",
+      "bytes": 4134,
+      "sha256": "ebf80caeecba19e489e7502eca580c85d796712f46b2f2bf20d0894a86b563b8"
+    },
+    {
+      "path": "insights/PM2.5_peak_1_ensemble.json",
+      "bytes": 5023,
+      "sha256": "df0f5606831d864153c9dbc1574314a8f245cea7d234d408dfddeace647072ac"
+    },
+    {
+      "path": "insights/PM2.5_peak_1_mean.json",
+      "bytes": 5001,
+      "sha256": "d327609e12a898b51ed6e499f547db32176dc01e5b7f87b515a7a3037005e54b"
+    },
+    {
+      "path": "insights/PM2.5_peak_2_ensemble.json",
+      "bytes": 4608,
+      "sha256": "f4d8340c9bf0bf08369ebea8bb088a5c625dcc190653e6e171ae2ee04bb4e615"
+    },
+    {
+      "path": "insights/PM2.5_peak_2_mean.json",
+      "bytes": 4606,
+      "sha256": "092d1137140ee271d68cce48c6f2195f1071d5560ef532607fd213b17b475fea"
+    },
+    {
+      "path": "insights/PM2.5_peak_3_ensemble.json",
+      "bytes": 4393,
+      "sha256": "02d0d20e1d8ca2172ff23593a6958851dfc19ed259614a8129a5d5b2203a7612"
+    },
+    {
+      "path": "insights/PM2.5_peak_3_mean.json",
+      "bytes": 4392,
+      "sha256": "e630f24dc4147a281eedeb879e26a5c9ee0821df7866bba4698a8784ad5a2318"
+    },
+    {
+      "path": "insights/summary.json",
+      "bytes": 25735,
+      "sha256": "482ddea1184ad2bb8215e986018d3efa202b17371ea2eaeffbfab3c3f13525f2"
+    },
+    {
+      "path": "overview/annual.json",
+      "bytes": 209935,
+      "sha256": "3f8f5e607cded2efc293517b633ce170477651399d2eaf8f984cf5a3b3660152"
+    },
+    {
+      "path": "overview/findings.json",
+      "bytes": 854,
+      "sha256": "4c7e0eaa7fee30f5156c8e9aa4f34c422fd4e4e394aaed0bac6f637e98650736"
+    },
+    {
+      "path": "overview/skill.json",
+      "bytes": 12954,
+      "sha256": "82b0e118b522ba9d9890ce1f923f0a43763472256860dddd3f793aebd881ee67"
+    },
+    {
+      "path": "performance/metrics.json",
+      "bytes": 50849,
+      "sha256": "8944a298d336bbe94b119b4a3e2737559e6064b3da30f22322d297451fbf6c08"
+    },
+    {
+      "path": "performance/predictions/CO_ensemble_test.json",
+      "bytes": 346826,
+      "sha256": "bad951771be8d24f1bb5989c773294eda645ecca58b6b4921fb94ca4dba5a4b1"
+    },
+    {
+      "path": "performance/predictions/CO_ensemble_validation.json",
+      "bytes": 273431,
+      "sha256": "f0c5d5c6eb4620dd4fefddc0f127b5163e4a55a16652ae79f9fd0e9a5943c381"
+    },
+    {
+      "path": "performance/predictions/CO_mean_test.json",
+      "bytes": 340009,
+      "sha256": "5f8d1b30afc78799b72c7ac13b81ad5d28284d7108367148494af34bb091387b"
+    },
+    {
+      "path": "performance/predictions/CO_mean_validation.json",
+      "bytes": 269175,
+      "sha256": "8a3c70819fc47ef49320bf9bf3db6cdce261ca5dfe70a3637d0c834ba69f0d60"
+    },
+    {
+      "path": "performance/predictions/NO2_ensemble_test.json",
+      "bytes": 318430,
+      "sha256": "b4fe0f495cf5ec4ff90bb2cb7341a5235434e1eed4e332d3cb91d9bde700c0f7"
+    },
+    {
+      "path": "performance/predictions/NO2_ensemble_validation.json",
+      "bytes": 252004,
+      "sha256": "eaacbab606f5a2f79ad3fc645c86b9d5e9463f389d236983155b6588772c25c6"
+    },
+    {
+      "path": "performance/predictions/NO2_mean_test.json",
+      "bytes": 318309,
+      "sha256": "e639ff951f8854acdc9f3310a2e76eef1f29e110fc727e358ba92b4c0adcef11"
+    },
+    {
+      "path": "performance/predictions/NO2_mean_validation.json",
+      "bytes": 251843,
+      "sha256": "fa504fe98f33d508cd7dccf696a49d931bcff9175b94d5f53bf63bbeb5be317c"
+    },
+    {
+      "path": "performance/predictions/NO_ensemble_test.json",
+      "bytes": 315227,
+      "sha256": "fe79afb7f8799cf6659dfd868e0e88d3759b6f10ea200063ab9179ceb3159f32"
+    },
+    {
+      "path": "performance/predictions/NO_ensemble_validation.json",
+      "bytes": 250042,
+      "sha256": "8eb67513d236d9bb5fb940c6d2e49282f8fb58b920ecbf47d43d5e416c3956f4"
+    },
+    {
+      "path": "performance/predictions/NO_mean_test.json",
+      "bytes": 306911,
+      "sha256": "33aa5fc8a6e4ab25b6b7c7fff86e32d76ab51be717ed8010654627750b890e78"
+    },
+    {
+      "path": "performance/predictions/NO_mean_validation.json",
+      "bytes": 242889,
+      "sha256": "7a2d1ebc9baa63ace4022df37f1660b1595738e22b738e3a638baee55922bfc0"
+    },
+    {
+      "path": "performance/predictions/PM10_ensemble_test.json",
+      "bytes": 312364,
+      "sha256": "6a26e5ebed4656b78af6cb062e2d6f97fedbd97cb3da863303a47bf9810be1a9"
+    },
+    {
+      "path": "performance/predictions/PM10_ensemble_validation.json",
+      "bytes": 204557,
+      "sha256": "3cd06a7f56664c52936985b04e55ea08d369418711bbaeda2e3deb1ef7446b97"
+    },
+    {
+      "path": "performance/predictions/PM10_mean_test.json",
+      "bytes": 312580,
+      "sha256": "8ebaacf8374db548ab552161d0110a518258a17b3e8591db203aef4492fda741"
+    },
+    {
+      "path": "performance/predictions/PM10_mean_validation.json",
+      "bytes": 204586,
+      "sha256": "06916297372edd24b46bd67bab45be1b85272a65b5b91d0a1e24e498b505f3b0"
+    },
+    {
+      "path": "performance/predictions/PM25_ensemble_test.json",
+      "bytes": 309923,
+      "sha256": "873c5c6dcee7cd8fb216ae2d2beae304fd85230b94fa6631f49b05283c98ad3a"
+    },
+    {
+      "path": "performance/predictions/PM25_ensemble_validation.json",
+      "bytes": 247938,
+      "sha256": "dee5bf16d2c8bf76854f37278ecb5dc36c422187fc4eb63f6470d499502733a0"
+    },
+    {
+      "path": "performance/predictions/PM25_mean_test.json",
+      "bytes": 310160,
+      "sha256": "f8e11363ef582ad5351b8c7fc7e222f0905236e8f7dbffdf6a6e1b13f5a55255"
+    },
+    {
+      "path": "performance/predictions/PM25_mean_validation.json",
+      "bytes": 247998,
+      "sha256": "5004511e29f56f078cb0f8231a7a1da2ebaceaa95ce3c17f0eb54cbf065e40e8"
+    },
+    {
+      "path": "residual/CO_ensemble.json",
+      "bytes": 191425,
+      "sha256": "8a9b2e381a4b79a018caeb6e28e76e7ec5fdc9bcecbe2e818257f6b4b29ca859"
+    },
+    {
+      "path": "residual/CO_mean.json",
+      "bytes": 191435,
+      "sha256": "47c80ec0cb4892b4696efa693f3a9f5b8157d497f10ef6fee81e02ec567ebc91"
+    },
+    {
+      "path": "residual/NO2_ensemble.json",
+      "bytes": 177417,
+      "sha256": "1db580744162300c34cbe058ff624b091594c5fe1135d71eabdc0fceb3016705"
+    },
+    {
+      "path": "residual/NO2_mean.json",
+      "bytes": 176776,
+      "sha256": "fab39c2e22e44a36da2c3b301bc9ad54c27ce6f9bb76ec6fec7bdb2817e12922"
+    },
+    {
+      "path": "residual/NO_ensemble.json",
+      "bytes": 179951,
+      "sha256": "453c57cee9cef828044c593d2ee937de62d68df822d92848b7a7f04898e5381e"
+    },
+    {
+      "path": "residual/NO_mean.json",
+      "bytes": 178127,
+      "sha256": "8198500c0e0f245c5967631fe0047f3789e1933923d67168f0b303fffa26a08d"
+    },
+    {
+      "path": "residual/PM10_ensemble.json",
+      "bytes": 174379,
+      "sha256": "736dd0818f58e2f5be134d5c5fd1df9bc09bf45932fb9cbaa4efaeaae917e20f"
+    },
+    {
+      "path": "residual/PM10_mean.json",
+      "bytes": 174108,
+      "sha256": "310073b8a8d0c1530e33b5782261de5330689a0738ff442e835f61adfda15431"
+    },
+    {
+      "path": "residual/PM25_ensemble.json",
+      "bytes": 178382,
+      "sha256": "f21ca68ddc8682b82523780a7adfc783ca112eacb9cbe934cdc8e024e4b647f6"
+    },
+    {
+      "path": "residual/PM25_mean.json",
+      "bytes": 177636,
+      "sha256": "c857ba9a415e01fe6c7f8f5bd0f4bf492f0f9171965ff9a3e5af00336b03dcb5"
+    },
+    {
+      "path": "residual/summary.json",
+      "bytes": 6005,
+      "sha256": "668fa63eb7588a51b0d3be33c7d9109435f39233045016fdeaf95b5e0daf58aa"
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "config_id": "583c65e62436f3a3d092f04b92d12c0a9a282a2a7c76f63c04bc64e84cb46d3b",
+  "hardware": {
+    "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "os": "Windows-11-10.0.26200-SP0",
+    "logical_cores": 16,
+    "threads": 4,
+    "device": "cpu"
+  },
+  "target": "CO",
+  "mode": "formal",
+  "config": {
+    "project": "paris_pm25",
+    "data": {
+      "raw_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "audit_dir": "outputs/data_audit",
+      "record_url": "https://zenodo.org/records/17167030",
+      "version": "v1",
+      "published_md5": {
+        "Raw_DATA.csv": "fd7ab6bb831c493727202afa7a220b76",
+        "Processed _DATA.csv": "fd7ab6bb831c493727202afa7a220b76",
+        "Data_Dictionary.docx": "a57ad6d379901572456f5e00d548c5a2",
+        "Preprocessing Traceability.xlsx": "830b25b16832c87b585c4199a6c8c6b5"
+      }
+    },
+    "experiment": {
+      "lookback_hours": 24,
+      "horizon_hours": 1,
+      "split_fractions": [
+        0.64,
+        0.16,
+        0.2
+      ],
+      "model_seed": 42,
+      "imputation_seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "oof_folds": 3,
+      "max_epochs": 30,
+      "patience": 5,
+      "device": "cpu",
+      "max_threads": 4,
+      "dataloader_workers": 0
+    },
+    "imputation": {
+      "lags": [
+        1,
+        3,
+        6,
+        12,
+        24
+      ],
+      "max_iter": 10,
+      "mask_seed": 42,
+      "random_fractions": [
+        0.05,
+        0.1
+      ],
+      "block_hours": 12,
+      "block_count": 3
+    }
+  },
+  "feature_key": "8a82edad8b2464bc3e186b74a61d7cf4a0dfe2ea8313fd00f5fa5ac04d3772a1",
+  "stage2_key": "37e90f0158a8535ee0f90c7c80a6bd35f40ac84bb389b5bb8058102f04431893",
+  "environment": {
+    "python": "3.12.0",
+    "numpy": "2.4.4",
+    "pandas": "3.1.0",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3",
+    "pyarrow": "22.0.0",
+    "torch": "2.5.1+cpu",
+    "lightgbm": "4.6.0",
+    "PyYAML": "6.0.3"
+  },
+  "model_specs": {
+    "torch": "2.5.1+cpu",
+    "lightgbm": "4.6.0",
+    "device": "cpu",
+    "threads": 4,
+    "model_seed": 42,
+    "lstm": {
+      "hidden_size": 64,
+      "layers": 1,
+      "output_dropout": 0.2,
+      "loss": "MSE",
+      "optimizer": "Adam",
+      "lr": 0.001,
+      "batch_size": 32,
+      "max_epochs": 30,
+      "patience": 5,
+      "workers": 0,
+      "selection": "minimum validation MSE"
+    },
+    "trees": {
+      "RF": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": null,
+        "max_features": 1.0,
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 8,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 800,
+        "n_jobs": 4,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "GBM": {
+        "alpha": 0.9,
+        "ccp_alpha": 0.0,
+        "criterion": "friedman_mse",
+        "init": null,
+        "learning_rate": 0.1,
+        "loss": "squared_error",
+        "max_depth": 3,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 8,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "n_estimators": 600,
+        "n_iter_no_change": null,
+        "random_state": 42,
+        "subsample": 1.0,
+        "tol": 0.0001,
+        "validation_fraction": 0.1,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "LightGBM": {
+        "boosting_type": "gbdt",
+        "class_weight": null,
+        "colsample_bytree": 1.0,
+        "importance_type": "split",
+        "learning_rate": 0.05,
+        "max_depth": 5,
+        "min_child_samples": 20,
+        "min_child_weight": 0.001,
+        "min_split_gain": 0.0,
+        "n_estimators": 300,
+        "n_jobs": 4,
+        "num_leaves": 15,
+        "objective": "regression",
+        "random_state": 42,
+        "reg_alpha": 0.0,
+        "reg_lambda": 0.0,
+        "subsample": 1.0,
+        "subsample_for_bin": 200000,
+        "subsample_freq": 0,
+        "verbosity": -1
+      },
+      "Stacking": {
+        "boosting_type": "gbdt",
+        "class_weight": null,
+        "colsample_bytree": 1.0,
+        "importance_type": "split",
+        "learning_rate": 0.05,
+        "max_depth": 5,
+        "min_child_samples": 20,
+        "min_child_weight": 0.001,
+        "min_split_gain": 0.0,
+        "n_estimators": 300,
+        "n_jobs": 4,
+        "num_leaves": 15,
+        "objective": "regression",
+        "random_state": 42,
+        "reg_alpha": 0.0,
+        "reg_lambda": 0.0,
+        "subsample": 1.0,
+        "subsample_for_bin": 200000,
+        "subsample_freq": 0,
+        "verbosity": -1
+      }
+    }
+  },
+  "versions": {
+    "mean": null,
+    "mice_01": 42,
+    "mice_02": 43,
+    "mice_03": 44,
+    "mice_04": 45,
+    "mice_05": 46
+  },
+  "source_config_sha256": "772c3876990bc5675b9db299a84ca3fbfc42ab5c27f2f4cfb408629bd5ba516c",
+  "local_training_sources": {
+    "common.py": "634549b85a441f20b1e3bb5bb516afbe99834e8d20f373848e80b58f16b3cb78",
+    "train.py": "302de84b8141e4cb429ef6cf0babf95077f7f0b6c7d9e956ec055a6964dabd26",
+    "target_features.py": "99ca6813f45b5f2627d006b2a7a845c72c36b34ceeb2207a53246cbde98ba7fd"
+  },
+  "selection": "fixed parameters; LSTM minimum external validation scaled MSE",
+  "aggregation": "timestamp mean of five individually clipped final predictions",
+  "model_code_sha256": "af5cd41602eb0d7968485a561f890d63675411f9ee813860467f9a2b15857a0f",
+  "baseline_reference_sha256": "eed7440f2382ec9079465536954c938aab29eaedc63d9d3c3ba31e95091c1a22",
+  "full_forecast_index_sha256": "a56c517d6c833ea9015b401b82bed510d2b792bdeb88fb61951766cf854a81bf",
+  "context_sha256": "47a022d3e687e9195209dbe2741b9f208e9593826df0aec96961cf7d3973b73a",
+  "bundle_manifests": {
+    "mean": "b5c41a29a7ac6af709aa0a2526dff5e3afa5be069bb4a54293eefaf9452b1d65",
+    "mice_01": "883301388be25794c9ecd38a28e3f7b686b4117dd2d03340bc5717b04237da35",
+    "mice_02": "a2d3059e939a0fd19c1e67adee554d510f9ea7349f06b73a1077cc9d281cc098",
+    "mice_03": "9fa737008903d71457e1b99a8e43f4291ccfb9147669a2588db55a620924349b",
+    "mice_04": "7e082be7657547bc07928f0886b6c6dbc9e577db13db2221b540dd2b3ea0983f",
+    "mice_05": "7a71021d046607e91594dad335204fa84871db79ba2d79cde41979f1097a4a13"
+  },
+  "unit": "source unit (unresolved)",
+  "time_basis": "source clock label"
+}
